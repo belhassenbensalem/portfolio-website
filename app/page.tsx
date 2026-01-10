@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, lazy, Suspense } from 'react';
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import { pageTransition } from '@/lib/animations';
@@ -9,33 +9,12 @@ import { pageTransition } from '@/lib/animations';
 import Navbar from '@/components/layout/Navbar';
 import Hero from '@/components/sections/Hero';
 
-// Dynamically import heavy components with loading optimization
-const LightRays = dynamic(() => import('@/components/effects/LightRays'), {
-    ssr: false,
-    loading: () => <div className="fixed inset-0 bg-black" />,
-});
-
-// Lazy load below-the-fold sections
-const Services = dynamic(() => import('@/components/sections/Services'), {
-    loading: () => <SectionSkeleton />,
-});
-const Projects = dynamic(() => import('@/components/sections/Projects'), {
-    loading: () => <SectionSkeleton />,
-});
-const Testimonials = dynamic(() => import('@/components/sections/Testimonials'), {
-    loading: () => <SectionSkeleton />,
-});
-const Contact = dynamic(() => import('@/components/sections/Contact'), {
-    loading: () => <SectionSkeleton />,
-});
-const Footer = dynamic(() => import('@/components/layout/Footer'));
-
 // Lightweight skeleton loader
 const SectionSkeleton = memo(() => (
     <div className="py-20 px-6 animate-pulse">
         <div className="container mx-auto max-w-7xl">
             <div className="h-8 bg-white/5 rounded w-48 mb-4" />
-            <div className="h-4 bg-white/5 rounded w-96 mb-8" />
+            <div className="h-4 bg-white/5 rounded w-96 max-w-full mb-8" />
             <div className="grid gap-6 md:grid-cols-3">
                 {[1, 2, 3].map(i => (
                     <div key={i} className="h-64 bg-white/5 rounded-2xl" />
@@ -45,6 +24,33 @@ const SectionSkeleton = memo(() => (
     </div>
 ));
 SectionSkeleton.displayName = 'SectionSkeleton';
+
+// Dynamically import heavy components
+const LightRays = dynamic(() => import('@/components/effects/LightRays'), {
+    ssr: false,
+    loading: () => <div className="fixed inset-0 bg-black" />,
+});
+
+// Lazy load below-the-fold sections
+const Services = dynamic(() => import('@/components/sections/Services'), {
+    ssr: false,
+    loading: () => <SectionSkeleton />,
+});
+const Projects = dynamic(() => import('@/components/sections/Projects'), {
+    ssr: false,
+    loading: () => <SectionSkeleton />,
+});
+const Testimonials = dynamic(() => import('@/components/sections/Testimonials'), {
+    ssr: false,
+    loading: () => <SectionSkeleton />,
+});
+const Contact = dynamic(() => import('@/components/sections/Contact'), {
+    ssr: false,
+    loading: () => <SectionSkeleton />,
+});
+const Footer = dynamic(() => import('@/components/layout/Footer'), {
+    ssr: false,
+});
 
 export default function Home() {
     return (

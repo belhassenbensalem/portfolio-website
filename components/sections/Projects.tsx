@@ -4,7 +4,7 @@ import { useState, useRef, KeyboardEvent, memo, useMemo, useCallback } from 'rea
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { projects } from '@/lib/projects';
 
 // Categories
@@ -19,16 +19,20 @@ type CategoryId = typeof categories[number]['id'];
 
 function Projects() {
     const [activeTab, setActiveTab] = useState<CategoryId>('all');
-    const [showAll, setShowAll] = useState(false);
     const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
 
-    // Filter projects based on active tab
-    const filteredProjects = activeTab === 'all'
-        ? projects
-        : projects.filter(p => p.category === activeTab);
+    // Reset when changing tabs
+    const handleTabChange = useCallback((categoryId: CategoryId) => {
+        setActiveTab(categoryId);
+    }, []);
 
-    // Limit displayed projects
-    const displayedProjects = showAll ? filteredProjects : filteredProjects.slice(0, 6);
+    // Filter projects based on active tab
+    const filteredProjects = useMemo(() => 
+        activeTab === 'all'
+            ? projects
+            : projects.filter(p => p.category === activeTab),
+        [activeTab]
+    );
 
     // Keyboard navigation for tabs
     const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -146,7 +150,7 @@ function Projects() {
                                 aria-selected={activeTab === category.id}
                                 aria-controls={`tabpanel-${category.id}`}
                                 tabIndex={activeTab === category.id ? 0 : -1}
-                                onClick={() => setActiveTab(category.id)}
+                                onClick={() => handleTabChange(category.id)}
                                 onKeyDown={(e) => handleKeyDown(e, index)}
                                 className={`
                   px-6 py-2.5 rounded-full text-sm font-medium
@@ -176,11 +180,10 @@ function Projects() {
                             className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
                             variants={containerVariants}
                             initial="hidden"
-                            whileInView="visible"
+                            animate="visible"
                             exit="exit"
-                            viewport={{ once: true, margin: "-100px" }}
                         >
-                            {displayedProjects.map((project) => (
+                            {filteredProjects.map((project) => (
                                 <motion.div
                                     key={project.id}
                                     variants={cardVariants}
@@ -247,25 +250,6 @@ function Projects() {
                         </motion.div>
                     </AnimatePresence>
                 </div>
-
-                {/* View More Button */}
-                {filteredProjects.length > 6 && (
-                    <motion.div
-                        className="flex justify-center mt-12"
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.6, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                        <button
-                            onClick={() => setShowAll(!showAll)}
-                            className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-white/5 backdrop-blur-sm border border-white/10 text-white font-medium transition-all duration-300 hover:bg-white/10 hover:border-white/20 hover:shadow-lg hover:shadow-accent-primary/20 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-accent-primary focus:ring-offset-2 focus:ring-offset-black"
-                        >
-                            {showAll ? 'Show Less' : 'View More Projects'}
-                            <ArrowRight className={`h-4 w-4 transition-transform duration-300 ${showAll ? 'rotate-90' : ''}`} />
-                        </button>
-                    </motion.div>
-                )}
             </div>
         </section>
     );

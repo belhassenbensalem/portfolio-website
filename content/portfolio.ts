@@ -73,7 +73,6 @@ export const personalInfo: PersonalInfo = {
 export const socialLinks: SocialLink[] = [
     { name: 'GitHub', url: 'https://github.com/belhassenbensalem', icon: 'github' },
     { name: 'LinkedIn', url: 'https://linkedin.com/in/belhassenbensalem', icon: 'linkedin' },
-    { name: 'Twitter', url: 'https://twitter.com/belhassenbensalem', icon: 'twitter' },
 ];
 
 export const highlights: Highlight[] = [

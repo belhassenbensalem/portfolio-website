@@ -1,17 +1,38 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ExternalLink, Clock, User, Wrench, CheckCircle } from 'lucide-react';
-import { getProjectBySlug, projects } from '@/lib/projects';
+import { getProjectBySlug, projects, Project } from '@/lib/projects';
 
 export default function ProjectDetailPage() {
     const params = useParams();
-    const router = useRouter();
-    const slug = params.slug as string;
-    const project = getProjectBySlug(slug);
+    const [project, setProject] = useState<Project | null | undefined>(undefined);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        if (params.slug) {
+            const slug = params.slug as string;
+            const foundProject = getProjectBySlug(slug);
+            setProject(foundProject || null);
+            setIsLoading(false);
+        }
+    }, [params.slug]);
+
+    // Loading state
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-black flex items-center justify-center">
+                <div className="text-center">
+                    <div className="w-12 h-12 border-4 border-accent-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <p className="text-gray-400">Loading project...</p>
+                </div>
+            </div>
+        );
+    }
 
     if (!project) {
         return (
@@ -133,7 +154,7 @@ export default function ProjectDetailPage() {
             <section className="px-6 sm:px-8 lg:px-12 pb-12">
                 <div className="container mx-auto max-w-6xl flex justify-center">
                     <motion.div
-                        className="relative rounded-2xl overflow-hidden bg-white/5 border border-white/10"
+                        className="relative rounded-2xl overflow-hidden bg-white/5 border border-white/10 min-h-[300px]"
                         initial={{ opacity: 0, y: 30 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.6, delay: 0.5 }}
@@ -142,9 +163,13 @@ export default function ProjectDetailPage() {
                             src={project.imageSrc}
                             alt={project.title}
                             width={800}
-                            height={1000}
+                            height={600}
                             className="object-contain max-h-[80vh] w-auto h-auto"
                             priority
+                            onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.src = '/images/placeholder.png';
+                            }}
                         />
                     </motion.div>
                 </div>
@@ -286,11 +311,12 @@ export default function ProjectDetailPage() {
                                         href={`/projects/${otherProject.slug}`}
                                         className="group block rounded-2xl bg-white/5 border border-white/10 overflow-hidden hover:bg-white/10 hover:border-white/20 transition-all"
                                     >
-                                        <div className="relative aspect-video">
+                                        <div className="relative aspect-video bg-gradient-to-br from-accent-primary/20 to-accent-secondary/20">
                                             <Image
                                                 src={otherProject.imageSrc}
                                                 alt={otherProject.title}
                                                 fill
+                                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                                                 className="object-cover group-hover:scale-105 transition-transform duration-500"
                                             />
                                         </div>

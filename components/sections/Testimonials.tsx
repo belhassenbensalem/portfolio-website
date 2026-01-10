@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useState, memo, useCallback } from 'react';
-import { motion, useMotionValue, useAnimationFrame } from 'framer-motion';
+import { motion, useAnimationFrame } from 'framer-motion';
 import { Quote, ChevronLeft, ChevronRight } from 'lucide-react';
 import Image from 'next/image';
 
@@ -12,7 +12,7 @@ const testimonials = [
         author: "Chahin Barrani",
         role: "CEO-Founder",
         company: "Menance.tn",
-        image: "/testimonials/avatar-1.jpg",
+        image: "/testimonials/chahin.png",
     },
     {
         id: 2,
@@ -33,79 +33,137 @@ const testimonials = [
     {
         id: 4,
         quote: "Outstanding communication and problem-solving skills. Turned our complex requirements into a beautiful, functional solution.",
-        author: "David Park",
+        author: "Ahmed Klibi",
         role: "CTO",
-        company: "InnovateLab",
-        image: "/testimonials/avatar-4.jpg",
+        company: "Moutchyy",
+        image: "/testimonials/bohmid.png",
     },
     {
         id: 5,
         quote: "The level of professionalism and expertise is unmatched. Every interaction was smooth and the results speak for themselves.",
-        author: "Lisa Thompson",
+        author: "Yassin Jbebli",
         role: "Founder",
-        company: "Creative Agency",
-        image: "/testimonials/avatar-5.jpg",
+        company: "JBebliCompany",
+        image: "/testimonials/jbebli.png",
     },
 ];
 
+// Duplicate testimonials for infinite scroll effect
+const infiniteTestimonials = [...testimonials, ...testimonials, ...testimonials];
+
 function Testimonials() {
     const scrollRef = useRef<HTMLDivElement>(null);
-    const [canScrollLeft, setCanScrollLeft] = useState(false);
-    const [canScrollRight, setCanScrollRight] = useState(true);
+    const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const isScrollingRef = useRef(false);
+    const [isMounted, setIsMounted] = useState(false);
     const [isAutoScrolling, setIsAutoScrolling] = useState(true);
     const baseVelocity = 0.5; // Pixels per frame for auto-scroll
-    const x = useMotionValue(0);
 
-    // Check scroll position
-    const checkScroll = () => {
+    // Mount check to prevent hydration mismatch
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    // Get the width of one set of testimonials
+    const getOneSetWidth = useCallback(() => {
         if (scrollRef.current) {
-            const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-            setCanScrollLeft(scrollLeft > 0);
-            setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+            return scrollRef.current.scrollWidth / 3;
         }
-    };
+        return 0;
+    }, []);
 
-    // Auto-scroll animation
+    // Auto-scroll animation with infinite loop
     useAnimationFrame(() => {
-        if (isAutoScrolling && scrollRef.current) {
-            const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-
-            // Reset to start when reaching the end
-            if (scrollLeft >= scrollWidth - clientWidth) {
-                scrollRef.current.scrollLeft = 0;
-            } else {
-                scrollRef.current.scrollLeft += baseVelocity;
+        if (isMounted && isAutoScrolling && scrollRef.current && !isScrollingRef.current) {
+            const oneSetWidth = getOneSetWidth();
+            
+            // Seamlessly reset to middle set when reaching the end of middle set
+            if (scrollRef.current.scrollLeft >= oneSetWidth * 2) {
+                scrollRef.current.scrollLeft = oneSetWidth;
             }
-            checkScroll();
+            // If scrolled back before the first set, jump to middle
+            else if (scrollRef.current.scrollLeft <= 0) {
+                scrollRef.current.scrollLeft = oneSetWidth;
+            }
+            
+            scrollRef.current.scrollLeft += baseVelocity;
         }
     });
 
+    // Initialize scroll position to middle set
     useEffect(() => {
-        checkScroll();
-        const scrollElement = scrollRef.current;
-
-        if (scrollElement) {
-            scrollElement.addEventListener('scroll', checkScroll);
-            return () => scrollElement.removeEventListener('scroll', checkScroll);
+        if (isMounted && scrollRef.current) {
+            const oneSetWidth = scrollRef.current.scrollWidth / 3;
+            scrollRef.current.scrollLeft = oneSetWidth;
         }
+    }, [isMounted]);
+
+    // Cleanup timeout on unmount
+    useEffect(() => {
+        return () => {
+            if (timeoutRef.current) {
+                clearTimeout(timeoutRef.current);
+            }
+        };
     }, []);
 
-    const scroll = (direction: 'left' | 'right') => {
-        if (scrollRef.current) {
-            const scrollAmount = 400;
-            const newScrollLeft = direction === 'left'
-                ? scrollRef.current.scrollLeft - scrollAmount
-                : scrollRef.current.scrollLeft + scrollAmount;
-
-            scrollRef.current.scrollTo({
-                left: newScrollLeft,
-                behavior: 'smooth',
-            });
+    const scroll = useCallback((direction: 'left' | 'right') => {
+        if (!scrollRef.current || isScrollingRef.current) return;
+        
+        // Clear any existing timeout
+        if (timeoutRef.current) {
+            clearTimeout(timeoutRef.current);
         }
-    };
+        
+        // Stop auto-scroll and mark as scrolling
+        setIsAutoScrolling(false);
+        isScrollingRef.current = true;
+        
+        const scrollAmount = 456; // Card width + gap
+        const currentScroll = scrollRef.current.scrollLeft;
+        const oneSetWidth = scrollRef.current.scrollWidth / 3;
+        
+        let newScrollLeft = direction === 'left'
+            ? currentScroll - scrollAmount
+            : currentScroll + scrollAmount;
 
-    const handleMouseEnter = () => setIsAutoScrolling(false);
-    const handleMouseLeave = () => setIsAutoScrolling(true);
+        scrollRef.current.scrollTo({
+            left: newScrollLeft,
+            behavior: 'smooth',
+        });
+        
+        // Allow next scroll after animation completes and handle infinite loop
+        setTimeout(() => {
+            if (scrollRef.current) {
+                // Reset to middle set if we've gone too far
+                if (scrollRef.current.scrollLeft >= oneSetWidth * 2) {
+                    scrollRef.current.scrollLeft = oneSetWidth + (scrollRef.current.scrollLeft - oneSetWidth * 2);
+                } else if (scrollRef.current.scrollLeft < oneSetWidth * 0.1) {
+                    scrollRef.current.scrollLeft = oneSetWidth + scrollRef.current.scrollLeft;
+                }
+            }
+            isScrollingRef.current = false;
+        }, 450);
+        
+        // Resume auto-scroll after 4 seconds of inactivity
+        timeoutRef.current = setTimeout(() => {
+            setIsAutoScrolling(true);
+        }, 4000);
+    }, []);
+
+    const handleMouseEnter = useCallback(() => {
+        if (timeoutRef.current) {
+            clearTimeout(timeoutRef.current);
+        }
+        setIsAutoScrolling(false);
+    }, []);
+    
+    const handleMouseLeave = useCallback(() => {
+        // Resume auto-scroll after a short delay
+        timeoutRef.current = setTimeout(() => {
+            setIsAutoScrolling(true);
+        }, 1000);
+    }, []);
 
     return (
         <section id="testimonials" className="relative py-20 px-6 sm:px-8 lg:px-12 overflow-hidden">
@@ -133,21 +191,27 @@ function Testimonials() {
                 <div className="relative">
                     {/* Navigation Buttons */}
                     <button
-                        onClick={() => scroll('left')}
-                        disabled={!canScrollLeft}
-                        className={`absolute left-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center transition-all duration-300 hover:bg-white/20 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-accent-primary focus:ring-offset-2 focus:ring-offset-black ${!canScrollLeft ? 'opacity-30 cursor-not-allowed' : ''
-                            }`}
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            scroll('left');
+                        }}
+                        className="absolute -left-4 sm:left-0 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center transition-all duration-300 hover:bg-white/20 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-accent-primary focus:ring-offset-2 focus:ring-offset-black cursor-pointer"
                         aria-label="Scroll left"
+                        type="button"
                     >
                         <ChevronLeft className="h-6 w-6 text-white" />
                     </button>
 
                     <button
-                        onClick={() => scroll('right')}
-                        disabled={!canScrollRight}
-                        className={`absolute right-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center transition-all duration-300 hover:bg-white/20 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-accent-primary focus:ring-offset-2 focus:ring-offset-black ${!canScrollRight ? 'opacity-30 cursor-not-allowed' : ''
-                            }`}
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            scroll('right');
+                        }}
+                        className="absolute -right-4 sm:right-0 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center transition-all duration-300 hover:bg-white/20 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-accent-primary focus:ring-offset-2 focus:ring-offset-black cursor-pointer"
                         aria-label="Scroll right"
+                        type="button"
                     >
                         <ChevronRight className="h-6 w-6 text-white" />
                     </button>
@@ -155,7 +219,7 @@ function Testimonials() {
                     {/* Horizontal Scroll Container */}
                     <div
                         ref={scrollRef}
-                        className="flex gap-6 overflow-x-auto scrollbar-hide scroll-smooth px-12"
+                        className="flex gap-6 overflow-x-auto scrollbar-hide scroll-smooth px-16"
                         onMouseEnter={handleMouseEnter}
                         onMouseLeave={handleMouseLeave}
                         style={{
@@ -163,18 +227,10 @@ function Testimonials() {
                             msOverflowStyle: 'none',
                         }}
                     >
-                        {testimonials.map((testimonial, index) => (
-                            <motion.div
-                                key={testimonial.id}
+                        {infiniteTestimonials.map((testimonial, index) => (
+                            <div
+                                key={`${testimonial.id}-${index}`}
                                 className="flex-shrink-0 w-[400px] sm:w-[450px]"
-                                initial={{ opacity: 0, x: 50 }}
-                                whileInView={{ opacity: 1, x: 0 }}
-                                viewport={{ once: true, margin: "-100px" }}
-                                transition={{
-                                    duration: 0.6,
-                                    delay: index * 0.1,
-                                    ease: [0.22, 1, 0.36, 1]
-                                }}
                             >
                                 {/* Glass Card */}
                                 <div className="h-full rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 p-8 shadow-xl shadow-black/20 transition-all duration-300 hover:bg-white/10 hover:border-white/20 hover:shadow-2xl hover:shadow-accent-primary/10">
@@ -198,7 +254,9 @@ function Testimonials() {
                                                     src={testimonial.image}
                                                     alt={testimonial.author}
                                                     fill
+                                                    sizes="48px"
                                                     className="object-cover"
+                                                    loading="lazy"
                                                 />
                                             ) : (
                                                 <span className="text-white font-bold">
@@ -216,7 +274,7 @@ function Testimonials() {
                                         </div>
                                     </div>
                                 </div>
-                            </motion.div>
+                            </div>
                         ))}
                     </div>
                 </div>

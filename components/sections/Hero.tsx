@@ -1,7 +1,7 @@
 'use client';
 
-import { memo, useMemo } from 'react';
-import { motion, LazyMotion, domAnimation } from 'framer-motion';
+import { useMemo } from 'react';
+import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Github, Linkedin, ArrowRight, Download } from 'lucide-react';

@@ -6,32 +6,39 @@ import { personalInfo } from '@/content/portfolio';
 const inter = Inter({ 
     subsets: ['latin'], 
     variable: '--font-inter',
-    display: 'swap', // Optimize font loading
+    display: 'swap',
     preload: true,
+    fallback: ['system-ui', 'arial'],
 });
 
 export const viewport: Viewport = {
     width: 'device-width',
     initialScale: 1,
+    maximumScale: 5,
     themeColor: '#000000',
+    colorScheme: 'dark',
 };
 
 export const metadata: Metadata = {
-    title: `${personalInfo.name} - ${personalInfo.role}`,
+    title: 'Belhassen Ben Salem',
     description: personalInfo.tagline,
     keywords: ['frontend developer', 'UI designer', 'React', 'Next.js', 'TypeScript', 'portfolio', 'IoT', 'web development', 'video editing', 'graphic design'],
     authors: [{ name: personalInfo.name }],
     metadataBase: new URL('https://belhassenbensalem.com'),
+    icons: {
+        icon: '/logop.png',
+        apple: '/apple-touch-icon.png',
+    },
     openGraph: {
-        title: `${personalInfo.name} - ${personalInfo.role}`,
+        title: 'Belhassen Ben Salem',
         description: personalInfo.tagline,
         type: 'website',
         locale: 'en_US',
-        siteName: personalInfo.name,
+        siteName: 'Belhassen Ben Salem',
     },
     twitter: {
         card: 'summary_large_image',
-        title: `${personalInfo.name} - ${personalInfo.role}`,
+        title: 'Belhassen Ben Salem',
         description: personalInfo.tagline,
     },
     robots: {
@@ -53,7 +60,7 @@ export default function RootLayout({
     children: React.ReactNode;
 }) {
     return (
-        <html lang="en" className={inter.variable}>
+        <html lang="en" className={inter.variable} suppressHydrationWarning>
             <head>
                 {/* Preconnect to external resources */}
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -80,7 +87,7 @@ export default function RootLayout({
                     }}
                 />
             </head>
-            <body className={`${inter.className} overflow-x-hidden`}>{children}</body>
+            <body className={`${inter.className} overflow-x-hidden`} suppressHydrationWarning>{children}</body>
         </html>
     );
 }
